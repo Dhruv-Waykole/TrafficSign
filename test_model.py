@@ -8,6 +8,14 @@ from torchvision import transforms
 
 from trafficsign_model import TrafficSignCNN
 
+from random import Random
+from textwrap import fill
+
+import matplotlib.pyplot as plt
+
+from predict_sign import SIGN_NAMES
+from collections import Counter
+
 
 class TrafficSignTestDataset(Dataset):
     def __init__(self, dataset_dir, transform, class_to_idx):
@@ -63,19 +71,71 @@ def main():
     )
     test_loader = DataLoader(test_dataset, batch_size=64, shuffle=False)
 
+
     correct = 0
     total = 0
+    mistakes = []
 
     with torch.no_grad():
         for images, labels in test_loader:
             images = images.to(device)
             labels = labels.to(device)
-
             predictions = model(images).argmax(dim=1)
+
+            for i, (true_idx, pred_idx) in enumerate(
+                zip(labels.tolist(), predictions.tolist())
+            ):
+                if true_idx != pred_idx:
+                    image_path, _ = test_dataset.samples[total + i]
+                    mistakes.append((image_path, true_idx, pred_idx))
+
             correct += (predictions == labels).sum().item()
             total += labels.size(0)
 
     print(f"Test accuracy: {100 * correct / total:.2f}% ({correct}/{total} correct)")
+
+    if not mistakes:
+        print("No misclassified images to plot.")
+        return
+
+    idx_to_class_id = {
+        idx: int(folder_name)
+        for folder_name, idx in checkpoint["class_to_idx"].items()
+    }
+    wrong_predictions = Counter(pred_idx for _, _, pred_idx in mistakes)
+
+    print("\nPredicted classes for misclassified images:")
+    for pred_idx, count in wrong_predictions.most_common():
+        name = SIGN_NAMES[idx_to_class_id[pred_idx]]
+        print(f"{name}: {count}")
+
+    selected = Random(42).sample(mistakes, k=min(16, len(mistakes)))
+    fig, axes = plt.subplots(4, 4, figsize=(14, 12))
+
+    for ax in axes.flat:
+        ax.axis("off")
+
+    for ax, (image_path, true_idx, pred_idx) in zip(axes.flat, selected):
+        true_name = SIGN_NAMES[idx_to_class_id[true_idx]]
+        pred_name = SIGN_NAMES[idx_to_class_id[pred_idx]]
+
+        with Image.open(image_path) as image:
+            ax.imshow(image.convert("RGB"))
+
+        ax.set_title(
+            fill(f"True: {true_name}", width=30)
+            + "\n"
+            + fill(f"Predicted: {pred_name}", width=30),
+            fontsize=9,
+        )
+
+    fig.suptitle(f"Misclassified test images ({len(selected)} of {len(mistakes)})")
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
+
+    gallery_path = script_dir / "misclassified_gallery.png"
+    fig.savefig(gallery_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    print(f"Saved {gallery_path}")
 
 
 if __name__ == "__main__":
