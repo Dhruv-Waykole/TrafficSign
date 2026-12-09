@@ -58,7 +58,7 @@ SIGN_NAMES = [
 def main():
     
 
-    image_path = Path("/home/dhruv/Downloads/3.png")
+    image_path = Path("/home/dhruv/Downloads/sign4.jpeg")
 
     checkpoint_path = Path(__file__).resolve().parent / "traffic_sign_cnn.pt"
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
