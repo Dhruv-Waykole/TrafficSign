@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 from torch.utils.data import DataLoader
 from torchvision import datasets, transforms
 from torch import nn
+from trafficsign_model import TrafficSignCNN
 # Image preprocessing
 transform = transforms.Compose([
     transforms.Resize((32, 32)), #resizes every image to height and width 32
