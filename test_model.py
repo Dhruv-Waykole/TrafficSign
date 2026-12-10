@@ -117,8 +117,8 @@ def main():
         name = SIGN_NAMES[idx_to_class_id[pred_idx]]
         print(f"{name}: {count}")
 
-    selected = Random(42).sample(mistakes, k=min(16, len(mistakes)))
-    fig, axes = plt.subplots(4, 4, figsize=(14, 12))
+    selected = Random(42).sample(mistakes, k=min(36, len(mistakes)))
+    fig, axes = plt.subplots(6, 6, figsize=(18, 15))
 
     for ax in axes.flat:
         ax.axis("off")
