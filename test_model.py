@@ -102,6 +102,14 @@ def main():
         idx: int(folder_name)
         for folder_name, idx in checkpoint["class_to_idx"].items()
     }
+    confusion_pairs = Counter(
+        (true_idx, pred_idx) for _, true_idx, pred_idx in mistakes
+    )
+
+    for (true_idx, pred_idx), count in confusion_pairs.most_common(15):
+        true_name = SIGN_NAMES[idx_to_class_id[true_idx]]
+        pred_name = SIGN_NAMES[idx_to_class_id[pred_idx]]
+        print(f"{true_name} → {pred_name}: {count}")
     wrong_predictions = Counter(pred_idx for _, _, pred_idx in mistakes)
 
     print("\nPredicted classes for misclassified images:")
